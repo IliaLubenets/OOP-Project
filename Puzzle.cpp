@@ -44,7 +44,8 @@ Puzzle::Puzzle(int height, int width, const std::vector<Tile>& pieces) {
 }
 
 Puzzle::Puzzle(const Puzzle& other)
-    : rows(other.rows), cols(other.cols), tiles(other.tiles), solved(other.solved) {
+    : rows(other.rows), cols(other.cols), tiles(other.tiles),
+      solved(other.solved) {
     updateLinks();
 }
 
@@ -128,10 +129,14 @@ void Puzzle::updateLinks() {
     for (int i = 0; i < rows * cols; ++i) {
         int row = i / cols;
         int col = i % cols;
-        tiles[i].setNeighbour(TOP, solved && row > 0 ? &tiles[i - cols] : nullptr);
-        tiles[i].setNeighbour(LEFT, solved && col > 0 ? &tiles[i - 1] : nullptr);
-        tiles[i].setNeighbour(BOTTOM, solved && row + 1 < rows ? &tiles[i + cols] : nullptr);
-        tiles[i].setNeighbour(RIGHT, solved && col + 1 < cols ? &tiles[i + 1] : nullptr);
+        tiles[i].setNeighbour(TOP,
+            solved && row > 0 ? &tiles[i - cols] : nullptr);
+        tiles[i].setNeighbour(LEFT,
+            solved && col > 0 ? &tiles[i - 1] : nullptr);
+        tiles[i].setNeighbour(BOTTOM,
+            solved && row + 1 < rows ? &tiles[i + cols] : nullptr);
+        tiles[i].setNeighbour(RIGHT,
+            solved && col + 1 < cols ? &tiles[i + 1] : nullptr);
     }
 }
 

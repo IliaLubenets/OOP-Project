@@ -66,14 +66,12 @@ int readNumber(const char* prompt) {
     }
 }
 
-int main() {
-#ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-#endif
+int runConsole() {
     Puzzle puzzle;
     while (true) {
         int choice = readNumber("\n1. Создать пазл\n2. Показать тайлы\n"
-                                "3. Перемешать\n4. Собрать и показать\n0. Выход\n> ");
+                                "3. Перемешать\n4. Собрать и показать\n"
+                                "0. Выход\n> ");
         if (choice == 0) {
             return 0;
         }
@@ -104,4 +102,20 @@ int main() {
             std::cout << "Нет такого пункта.\n";
         }
     }
+}
+
+#ifdef TEST_PUZZLE
+void runTests();
+#endif
+
+int main() {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);
+#endif
+#ifdef TEST_PUZZLE
+    runTests();
+    return 0;
+#else
+    return runConsole();
+#endif
 }

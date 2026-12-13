@@ -9,7 +9,8 @@ class Tile {
 
 public:
     Tile() = default;
-    Tile(const Edge& top, const Edge& right, const Edge& bottom, const Edge& left);
+    Tile(const Edge& top, const Edge& right,
+         const Edge& bottom, const Edge& left);
     virtual ~Tile() = default;
 
     Edge& operator[](Direction side);

@@ -1,37 +1,56 @@
 #include "Puzzle.h"
-#include <boost/core/lightweight_test.hpp>
+// Проверки должны работать и при сборке Release.
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include <cassert>
+#include <iostream>
+#include <sstream>
+#include <string>
 #include <climits>
 #include <stdexcept>
+
+int runConsole();
+
+template <typename Exception, typename Action>
+void assertThrows(Action action) {
+    try {
+        action();
+    } catch (const Exception&) {
+        return;
+    }
+    assert(false && "Expected exception was not thrown");
+}
 
 void testEdgesAndTiles() {
     Edge flat;
     Edge a({1, 2}, true);
     Edge b({1, 2}, false);
-    BOOST_TEST(flat.isFlat());
-    BOOST_TEST(flat == Edge({}, true));
-    BOOST_TEST(!flat.matches(flat));
-    BOOST_TEST(a.isConvex() && !b.isConvex());
-    BOOST_TEST(a.getNumbers() == std::vector<int>({1, 2}));
-    BOOST_TEST(a.matches(b) && b.matches(a));
-    BOOST_TEST(a != b && a.opposite() == b);
-    BOOST_TEST(!a.matches(a));
-    BOOST_TEST(!a.matches(Edge({2, 1}, false)));
-    BOOST_TEST(!a.matches(Edge({1}, false)));
+    assert(flat.isFlat());
+    assert(flat == Edge({}, true));
+    assert(!flat.matches(flat));
+    assert(a.isConvex() && !b.isConvex());
+    assert(a.getNumbers() == std::vector<int>({1, 2}));
+    assert(a.matches(b) && b.matches(a));
+    assert(a != b && a.opposite() == b);
+    assert(!a.matches(a));
+    assert(!a.matches(Edge({2, 1}, false)));
+    assert(!a.matches(Edge({1}, false)));
 
     Tile tile(flat, a, b, flat);
     tile[LEFT] = a;
     const Tile& view = tile;
-    BOOST_TEST(view[TOP].isFlat() && view[RIGHT] == a);
-    BOOST_TEST(view[BOTTOM] == b && view[LEFT] == a);
+    assert(view[TOP].isFlat() && view[RIGHT] == a);
+    assert(view[BOTTOM] == b && view[LEFT] == a);
     PuzzleTile first(tile);
     PuzzleTile second;
-    BOOST_TEST(first[RIGHT] == a && !first.getNeighbour(RIGHT));
+    assert(first[RIGHT] == a && !first.getNeighbour(RIGHT));
     first.setNeighbour(RIGHT, &second);
-    BOOST_TEST(first.getNeighbour(RIGHT) == &second);
+    assert(first.getNeighbour(RIGHT) == &second);
 }
 
 void checkSolution(const Puzzle& puzzle) {
-    BOOST_TEST(puzzle.getHead() == &puzzle.getTile(0));
+    assert(puzzle.getHead() == &puzzle.getTile(0));
     const int dr[] = {-1, 0, 1, 0};
     const int dc[] = {0, 1, 0, -1};
     for (int r = 0; r < puzzle.getRows(); ++r) {
@@ -40,14 +59,15 @@ void checkSolution(const Puzzle& puzzle) {
             for (Direction side : {TOP, RIGHT, BOTTOM, LEFT}) {
                 int y = r + dr[side];
                 int x = c + dc[side];
-                if (y < 0 || x < 0 || y >= puzzle.getRows() || x >= puzzle.getCols()) {
-                    BOOST_TEST(!tile.getNeighbour(side));
-                    BOOST_TEST(tile[side].isFlat());
+                if (y < 0 || x < 0 || y >= puzzle.getRows() ||
+                    x >= puzzle.getCols()) {
+                    assert(!tile.getNeighbour(side));
+                    assert(tile[side].isFlat());
                 } else {
                     const auto& next = puzzle.getTile(y, x);
                     auto opposite = static_cast<Direction>((side + 2) % 4);
-                    BOOST_TEST(tile.getNeighbour(side) == &next);
-                    BOOST_TEST(tile[side].matches(next[opposite]));
+                    assert(tile.getNeighbour(side) == &next);
+                    assert(tile[side].matches(next[opposite]));
                 }
             }
         }
@@ -56,27 +76,27 @@ void checkSolution(const Puzzle& puzzle) {
 
 void testSize(int rows, int cols) {
     Puzzle puzzle(rows, cols);
-    BOOST_TEST(puzzle.getRows() == rows && puzzle.getCols() == cols);
-    BOOST_TEST(!puzzle.getHead());
-    BOOST_TEST(puzzle.solve());
+    assert(puzzle.getRows() == rows && puzzle.getCols() == cols);
+    assert(!puzzle.getHead());
+    assert(puzzle.solve());
     checkSolution(puzzle);
     Puzzle copy(puzzle);
     Puzzle assigned;
     assigned = puzzle;
     puzzle.shuffle();
-    BOOST_TEST(!puzzle.getHead());
+    assert(!puzzle.getHead());
     for (int i = 0; i < rows * cols; ++i) {
         for (Direction side : {TOP, RIGHT, BOTTOM, LEFT}) {
-            BOOST_TEST(!puzzle.getTile(i).getNeighbour(side));
+            assert(!puzzle.getTile(i).getNeighbour(side));
         }
     }
     checkSolution(copy);
     checkSolution(assigned);
-    BOOST_TEST(puzzle.solve());
-    BOOST_TEST(puzzle.solve());
+    assert(puzzle.solve());
+    assert(puzzle.solve());
     checkSolution(puzzle);
     puzzle.generate(1, 1);
-    BOOST_TEST(!puzzle.getHead() && puzzle.solve());
+    assert(!puzzle.getHead() && puzzle.solve());
     checkSolution(puzzle);
 }
 
@@ -90,14 +110,40 @@ void testSearch() {
     Tile loop(flat, a, flat, a.opposite());
     // Первый подходящий кандидат ведёт в тупик. Нужен возврат.
     Puzzle line(1, 4, {start, wrongFirst, loop, end});
-    BOOST_TEST(line.solve());
+    assert(line.solve());
     checkSolution(line);
-    BOOST_TEST(line.getTile(1)[RIGHT] == a);
+    assert(line.getTile(1)[RIGHT] == a);
     Puzzle impossible(1, 2, {start, end});
-    BOOST_TEST(!impossible.solve() && !impossible.getHead());
+    assert(!impossible.solve() && !impossible.getHead());
 }
 
-int main() {
+void testConsole() {
+    std::istringstream input(
+        "abc\n2\n1\n11\n10\n1\n2\n2\n2\n3\n4\n9\n0\n");
+    std::ostringstream output;
+    auto* oldInput = std::cin.rdbuf(input.rdbuf());
+    auto* oldOutput = std::cout.rdbuf(output.rdbuf());
+    int result = runConsole();
+    std::cin.rdbuf(oldInput);
+    std::cout.rdbuf(oldOutput);
+
+    assert(result == 0);
+    const std::string log = output.str();
+    std::size_t pos = 0;
+    for (const std::string message : {
+             "Введите целое число.", "Сначала создайте пазл.",
+             "Допустимо от 1 до 100 тайлов.", "Пазл создан и перемешан.",
+             "1) ", "4) ", "Тайлы перемешаны.", "Пазл собран.",
+             "(1, 1) 0 ", "(1, 2) ", "(2, 1) ", "(2, 2) ",
+             "Нет такого пункта."}) {
+        pos = log.find(message, pos);
+        assert(pos != std::string::npos);
+        pos += message.size();
+    }
+}
+
+void runTests() {
+    testConsole();
     testEdgesAndTiles();
     testSearch();
     testSize(1, 1);
@@ -107,12 +153,12 @@ int main() {
     testSize(3, 3);
     testSize(3, 4);
     Puzzle empty;
-    BOOST_TEST(!empty.solve());
-    BOOST_TEST_THROWS(empty.generate(0, 2), std::invalid_argument);
-    BOOST_TEST_THROWS(empty.generate(2, -1), std::invalid_argument);
-    BOOST_TEST_THROWS(empty.generate(INT_MAX, 2), std::invalid_argument);
-    BOOST_TEST_THROWS(Puzzle(1, 2, {}), std::invalid_argument);
-    BOOST_TEST_THROWS(empty.getTile(-1), std::out_of_range);
-    BOOST_TEST_THROWS(empty.getTile(0, 0), std::out_of_range);
-    return boost::report_errors();
+    assert(!empty.solve());
+    assertThrows<std::invalid_argument>([&] { empty.generate(0, 2); });
+    assertThrows<std::invalid_argument>([&] { empty.generate(2, -1); });
+    assertThrows<std::invalid_argument>([&] { empty.generate(INT_MAX, 2); });
+    assertThrows<std::invalid_argument>([&] { Puzzle(1, 2, {}); });
+    assertThrows<std::out_of_range>([&] { empty.getTile(-1); });
+    assertThrows<std::out_of_range>([&] { empty.getTile(0, 0); });
+    std::cout << "Все тесты успешно пройдены.\n";
 }
